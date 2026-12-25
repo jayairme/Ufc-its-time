@@ -63,7 +63,31 @@ fun fighterInitials(name: String): String {
 }
 
 /**
- * Iconic brushed-gold or slate Octagon emblem monogram badge for fighters.
+ * Regular octagon Shape for framing fighter portraits and emblems.
+ */
+object OctagonShape : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        density: androidx.compose.ui.unit.Density,
+    ): androidx.compose.ui.graphics.Outline {
+        val radius = size.minDimension / 2f
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val path = Path()
+        for (i in 0 until 8) {
+            val angle = (PI / 8.0) + (i * PI / 4.0)
+            val x = center.x + radius * cos(angle).toFloat()
+            val y = center.y + radius * sin(angle).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        return androidx.compose.ui.graphics.Outline.Generic(path)
+    }
+}
+
+/**
+ * Iconic brushed-gold or slate Octagon portrait frame for fighters & officials.
+ * Displays the real cached photo when available, gracefully falling back to initials.
  */
 @Composable
 fun OctagonMonogram(
@@ -71,6 +95,7 @@ fun OctagonMonogram(
     isChampion: Boolean,
     isSpecialTitle: Boolean = false,
     size: Dp = 54.dp,
+    photoUrl: String = "",
     modifier: Modifier = Modifier,
 ) {
     val primary = MaterialTheme.colorScheme.primary
@@ -98,6 +123,35 @@ fun OctagonMonogram(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center,
     ) {
+        // Base monogram background (shows while loading or offline)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(2.dp)
+                .clip(OctagonShape)
+                .background(Brush.verticalGradient(listOf(bgTop, bgBottom))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = fighterInitials(name),
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = (size.value * 0.34f).sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp,
+                ),
+                color = textColor,
+            )
+            if (photoUrl.isNotBlank() && !LocalInspectionMode.current) {
+                AsyncImage(
+                    model = photoUrl,
+                    contentDescription = "$name photo",
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        // Crisp Octagon border drawn on top of photo
         Canvas(modifier = Modifier.fillMaxSize()) {
             val radius = this.size.minDimension / 2f - 2f
             val center = Offset(this.size.width / 2f, this.size.height / 2f)
@@ -111,23 +165,63 @@ fun OctagonMonogram(
             path.close()
             drawPath(
                 path = path,
-                brush = Brush.verticalGradient(listOf(bgTop, bgBottom)),
-            )
-            drawPath(
-                path = path,
                 color = ringColor,
-                style = Stroke(width = if (isChampion) 4.2f else 2.2f),
+                style = Stroke(width = if (isChampion) 4.4f else 2.5f),
             )
         }
-        Text(
-            text = fighterInitials(name),
-            style = MaterialTheme.typography.headlineSmall.copy(
-                fontSize = (size.value * 0.36f).sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp,
-            ),
-            color = textColor,
-        )
+    }
+}
+
+/**
+ * Rounded-rectangle portrait or landmark photo with TopCenter crop and monogram fallback.
+ */
+@Composable
+fun OrgPhotoFrame(
+    name: String,
+    photoUrl: String,
+    isLandmark: Boolean = false,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    @DrawableRes fallbackDrawable: Int? = null,
+    modifier: Modifier = Modifier,
+) {
+    val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
+    val surfaceLow = MaterialTheme.colorScheme.surfaceContainerLowest
+    val previewPainter = if (fallbackDrawable != null) painterResource(fallbackDrawable) else null
+
+    Box(
+        modifier = modifier
+            .background(Brush.verticalGradient(listOf(accentColor.copy(alpha = 0.22f), surfaceLow))),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (previewPainter != null) {
+            AsyncImage(
+                model = fallbackDrawable,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(surfaceHigh.copy(alpha = 0.35f)),
+            )
+        } else {
+            Text(
+                text = fighterInitials(name),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = accentColor,
+            )
+        }
+
+        if (photoUrl.isNotBlank() && !LocalInspectionMode.current) {
+            AsyncImage(
+                model = photoUrl,
+                contentDescription = "$name photo",
+                contentScale = ContentScale.Crop,
+                alignment = if (isLandmark) Alignment.Center else Alignment.TopCenter,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 

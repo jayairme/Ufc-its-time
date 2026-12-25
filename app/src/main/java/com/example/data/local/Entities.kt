@@ -42,6 +42,8 @@ data class FighterEntity(
     val recentHighlight: String,
     val isFavorite: Boolean = false,
     val accentHex: Long = 0xFFE5B84B,
+    val photoUrl: String = "",
+    val wikiTitle: String = "",
 ) {
     val totalProFights: Int get() = wins + losses + draws + noContests
     val recordString: String
@@ -144,3 +146,18 @@ data class VideoEntity(
     val sortOrder: Int = 0,
 )
 
+@Entity(tableName = "org_members")
+data class OrgMemberEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val role: String,
+    val department: String, // "Organization", "Leadership", "Matchmaking", "Broadcast", "Officials"
+    val tenure: String,
+    val location: String,
+    val bio: String,
+    val highlightFact: String,
+    val wikiTitle: String = "",
+    val photoUrl: String = "",
+    val isLandmark: Boolean = false,
+    val sortOrder: Int = 0,
+)

@@ -59,9 +59,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.audio.FightSfx
+import com.example.audio.VoiceStyle
 import com.example.data.local.VideoEntity
 import com.example.ui.BeltLedgerViewModel
 import com.example.ui.components.FilterChipPill
+import com.example.ui.components.SoundClipBar
 import com.example.ui.theme.SteelIce
 
 private val videoCategories = listOf(
@@ -121,6 +124,8 @@ fun MediaHubScreen(
     modifier: Modifier = Modifier,
 ) {
     val tab by viewModel.mediaTab.collectAsStateWithLifecycle()
+    val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
+    val activeClip by viewModel.activeClipLabel.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -140,19 +145,45 @@ fun MediaHubScreen(
         ) {
             Tab(
                 selected = tab == 0,
-                onClick = { viewModel.mediaTab.value = 0 },
+                onClick = {
+                    viewModel.mediaTab.value = 0
+                    viewModel.playSoundClip(FightSfx.CROWD_ROAR, "Fight highlights!", "MEDIA_SFX", VoiceStyle.JOE_ROGAN_STYLE)
+                },
                 icon = { Icon(Icons.Rounded.OndemandVideo, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 text = { Text("VIDEO VAULT", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)) },
                 modifier = Modifier.testTag("media_tab_videos"),
             )
             Tab(
                 selected = tab == 1,
-                onClick = { viewModel.mediaTab.value = 1 },
+                onClick = {
+                    viewModel.mediaTab.value = 1
+                    viewModel.playSoundClip(FightSfx.AIR_HORN, "Breaking fight news!", "MEDIA_SFX", VoiceStyle.DANA_WHITE_STYLE)
+                },
                 icon = { Icon(Icons.Rounded.Newspaper, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 text = { Text("NEWS & PRESS", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)) },
                 modifier = Modifier.testTag("media_tab_news"),
             )
         }
+
+        SoundClipBar(
+            title = "OH! HE TAGGED HIM!",
+            quotePreview = "\"Oh! What a knockout! This crowd is losing their mind!\"",
+            sfx = FightSfx.CROWD_ROAR,
+            voiceStyle = VoiceStyle.JOE_ROGAN_STYLE,
+            soundEnabled = soundEnabled,
+            isPlaying = activeClip == "MEDIA_SFX",
+            realClipQuery = "Joe Rogan oh he tagged him he's hurt UFC",
+            onPlay = {
+                viewModel.playSoundClip(
+                    sfx = FightSfx.CROWD_ROAR,
+                    callout = "Oh! He tagged him! What a knockout! This crowd is losing their mind!",
+                    label = "MEDIA_SFX",
+                    voiceStyle = VoiceStyle.JOE_ROGAN_STYLE,
+                )
+            },
+            onToggleMute = { viewModel.toggleSoundMute() },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
 
         if (tab == 0) {
             VideoVaultContent(

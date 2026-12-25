@@ -21,15 +21,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.HistoryEdu
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults.SecondaryIndicator
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.audio.FightSfx
+import com.example.audio.VoiceStyle
 import com.example.data.local.FighterEntity
 import com.example.ui.BeltLedgerViewModel
 import com.example.ui.RosterSort
@@ -48,6 +57,7 @@ import com.example.ui.components.FilterChipPill
 import com.example.ui.components.OctagonMonogram
 import com.example.ui.components.RankBeltPill
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.SoundClipBar
 import com.example.ui.theme.LossCoral
 import com.example.ui.theme.VictoryEmerald
 
@@ -70,10 +80,15 @@ private val rosterDivisions = listOf(
 fun RosterScreen(
     viewModel: BeltLedgerViewModel,
     onFighterClick: (String) -> Unit,
+    onOpenJoeRogan: () -> Unit = {},
+    onOpenDanaWhite: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val rosterTab by viewModel.rosterTab.collectAsStateWithLifecycle()
     val query by viewModel.rosterQuery.collectAsStateWithLifecycle()
+    val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
+    val activeClip by viewModel.activeClipLabel.collectAsStateWithLifecycle()
     val division by viewModel.rosterDivision.collectAsStateWithLifecycle()
     val sort by viewModel.rosterSort.collectAsStateWithLifecycle()
     val favOnly by viewModel.rosterFavoritesOnly.collectAsStateWithLifecycle()
@@ -99,13 +114,82 @@ fun RosterScreen(
         }
     }
 
-    LazyColumn(
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .testTag("roster_list"),
-        contentPadding = PaddingValues(bottom = 28.dp),
+            .background(MaterialTheme.colorScheme.background),
     ) {
+        TabRow(
+            selectedTabIndex = rosterTab,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            contentColor = MaterialTheme.colorScheme.primary,
+            indicator = { tabPositions ->
+                SecondaryIndicator(
+                    modifier = Modifier.tabIndicatorOffset(tabPositions[rosterTab]),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            },
+        ) {
+            Tab(
+                selected = rosterTab == 0,
+                onClick = {
+                    viewModel.rosterTab.value = 0
+                    viewModel.playSoundClip(FightSfx.RING_BELL, "Active roster!", "ROSTER_SFX", VoiceStyle.UFC_ANNOUNCER)
+                },
+                icon = { Icon(Icons.Rounded.Groups, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                text = { Text("ACTIVE", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), maxLines = 1) },
+                modifier = Modifier.testTag("roster_tab_fighters"),
+            )
+            Tab(
+                selected = rosterTab == 1,
+                onClick = {
+                    viewModel.rosterTab.value = 1
+                    viewModel.playSoundClip(FightSfx.TRIPLE_BELL, "All-time legends!", "ALL_TIME_SFX", VoiceStyle.JOE_ROGAN_STYLE)
+                },
+                icon = { Icon(Icons.Rounded.HistoryEdu, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                text = { Text("1993–NOW", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), maxLines = 1) },
+                modifier = Modifier.testTag("roster_tab_all_time"),
+            )
+            Tab(
+                selected = rosterTab == 2,
+                onClick = {
+                    viewModel.rosterTab.value = 2
+                    viewModel.playSoundClip(FightSfx.WALKOUT_BOOM, "We are live from Las Vegas!", "ORG_SFX", VoiceStyle.DANA_WHITE_STYLE)
+                },
+                icon = { Icon(Icons.Rounded.Business, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                text = { Text("UFC ORG", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), maxLines = 1) },
+                modifier = Modifier.testTag("roster_tab_org"),
+            )
+        }
+
+        when (rosterTab) {
+            1 -> {
+                AllTimeFightersContent(
+                    viewModel = viewModel,
+                    onFighterClick = onFighterClick,
+                    modifier = Modifier.weight(1f),
+                )
+                return@Column
+            }
+            2 -> {
+                UfcOrgContent(
+                    viewModel = viewModel,
+                    onOpenJoeRogan = onOpenJoeRogan,
+                    onOpenDanaWhite = onOpenDanaWhite,
+                    modifier = Modifier.weight(1f),
+                )
+                return@Column
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background)
+                .testTag("roster_list"),
+            contentPadding = PaddingValues(bottom = 28.dp),
+        ) {
         item(key = "header") {
             Column(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
@@ -128,6 +212,25 @@ fun RosterScreen(
                             )
                         }
                     },
+                )
+
+                SoundClipBar(
+                    title = "TALE OF THE TAPE",
+                    quotePreview = "\"Fighting out of the blue corner...\"",
+                    sfx = FightSfx.RING_BELL,
+                    voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+                    soundEnabled = soundEnabled,
+                    isPlaying = activeClip == "ROSTER_SFX",
+                    realClipQuery = "UFC Octagon fighter introductions Bruce Buffer",
+                    onPlay = {
+                        viewModel.playSoundClip(
+                            sfx = FightSfx.RING_BELL,
+                            callout = "Fighting out of the blue corner! Tale of the tape!",
+                            label = "ROSTER_SFX",
+                            voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+                        )
+                    },
+                    onToggleMute = { viewModel.toggleSoundMute() },
                 )
 
                 OutlinedTextField(
@@ -231,10 +334,22 @@ fun RosterScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Try clearing your search or switching divisions.",
+                            text = "Try clearing your search, switching divisions, or searching all UFC history.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (query.trim().length >= 2) {
+                            Spacer(Modifier.height(6.dp))
+                            Button(
+                                onClick = {
+                                    viewModel.rosterTab.value = 1
+                                    viewModel.searchAllTimeFighters(query)
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text("Search All-Time UFC (1993–Now)")
+                            }
+                        }
                     }
                 }
             }
@@ -248,6 +363,7 @@ fun RosterScreen(
                 )
             }
         }
+    }
     }
 }
 
@@ -282,7 +398,8 @@ private fun RosterRowCard(
                 name = fighter.name,
                 isChampion = fighter.isChampion,
                 isSpecialTitle = fighter.isSpecialTitle,
-                size = 50.dp,
+                size = 54.dp,
+                photoUrl = fighter.photoUrl,
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(

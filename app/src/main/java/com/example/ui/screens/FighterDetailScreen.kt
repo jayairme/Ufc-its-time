@@ -44,12 +44,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.audio.FightSfx
+import com.example.audio.VoiceStyle
 import com.example.data.local.FightHistoryEntity
 import com.example.ui.BeltLedgerViewModel
 import com.example.ui.components.MethodPill
 import com.example.ui.components.OctagonMonogram
 import com.example.ui.components.RankBeltPill
 import com.example.ui.components.RecordBreakdownBar
+import com.example.ui.components.SoundClipBar
 import com.example.ui.theme.LossCoral
 import com.example.ui.theme.VictoryEmerald
 
@@ -64,6 +67,8 @@ fun FighterDetailScreen(
     val fighter by viewModel.observeFighter(fighterId).collectAsStateWithLifecycle(initialValue = null)
     val bouts by viewModel.observeFightsForFighter(fighterId).collectAsStateWithLifecycle(initialValue = emptyList())
     val videos by viewModel.observeVideosForFighter(fighterId).collectAsStateWithLifecycle(initialValue = emptyList())
+    val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
+    val activeClip by viewModel.activeClipLabel.collectAsStateWithLifecycle()
 
     val f = fighter
     if (f == null) {
@@ -85,6 +90,33 @@ fun FighterDetailScreen(
             .testTag("fighter_detail_screen"),
         contentPadding = PaddingValues(bottom = 32.dp),
     ) {
+        item(key = "fighter_sfx") {
+            val intro = if (f.nickname.isNotBlank() && f.nickname != "UFC Archive") {
+                "${f.name}, ${f.nickname}! Fighting in the ${f.division} division!"
+            } else {
+                "Introducing ${f.name}! ${f.recordString}!"
+            }
+            SoundClipBar(
+                title = "WALKOUT INTRO",
+                quotePreview = "\"$intro\"",
+                sfx = FightSfx.RING_BELL,
+                voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+                soundEnabled = soundEnabled,
+                isPlaying = activeClip == "FIGHTER_SFX",
+                realClipQuery = "${f.name} UFC walkout highlights",
+                onPlay = {
+                    viewModel.playSoundClip(
+                        sfx = FightSfx.RING_BELL,
+                        callout = intro,
+                        label = "FIGHTER_SFX",
+                        voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+                    )
+                },
+                onToggleMute = { viewModel.toggleSoundMute() },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+        }
+
         item(key = "header") {
             Box(
                 modifier = Modifier
@@ -138,7 +170,8 @@ fun FighterDetailScreen(
                             name = f.name,
                             isChampion = f.isChampion,
                             isSpecialTitle = f.isSpecialTitle,
-                            size = 84.dp,
+                            size = 96.dp,
+                            photoUrl = f.photoUrl,
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(

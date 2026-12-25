@@ -30,13 +30,17 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,10 +56,13 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.audio.FightSfx
+import com.example.audio.VoiceStyle
 import com.example.data.local.EventEntity
 import com.example.ui.BeltLedgerViewModel
 import com.example.ui.components.FilterChipPill
 import com.example.ui.components.HeroBanner
+import com.example.ui.components.SoundClipBar
 import com.example.ui.util.TimeZoneFormatter
 
 @Composable
@@ -67,6 +74,8 @@ fun EventsScreen(
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val zone = state.prefs.timeZoneLabel
+    val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
+    val activeClip by viewModel.activeClipLabel.collectAsStateWithLifecycle()
 
     var pendingEventForAlert by remember { mutableStateOf<EventEntity?>(null) }
     var pendingIsTest by remember { mutableStateOf(false) }
@@ -138,6 +147,41 @@ fun EventsScreen(
                     )
                 }
             }
+        }
+
+        item(key = "events_sfx") {
+            SoundClipBar(
+                title = "10-SECOND CLAPPER",
+                quotePreview = "\"Seconds out! Ten seconds remaining in the round!\"",
+                sfx = FightSfx.TEN_SEC_CLAP,
+                voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+                soundEnabled = soundEnabled,
+                isPlaying = activeClip == "EVENTS_SFX",
+                realClipQuery = "UFC 10 second clapper sound effect",
+                onPlay = {
+                    viewModel.playSoundClip(
+                        sfx = FightSfx.TEN_SEC_CLAP,
+                        callout = "Seconds out! Ten seconds remaining in the round!",
+                        label = "EVENTS_SFX",
+                        voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+                    )
+                },
+                onToggleMute = { viewModel.toggleSoundMute() },
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            )
+        }
+
+        // 12-Hour Automatic Sync Status & Controls
+        item(key = "auto_sync_status") {
+            AutoSyncStatusCard(
+                enabled = state.prefs.autoSyncEnabled,
+                lastSyncMillis = state.prefs.lastSyncMillis,
+                summary = state.prefs.lastSyncSummary,
+                isSyncing = state.isSyncing,
+                onToggle = { viewModel.toggleAutoSync(it, context) },
+                onSyncNow = { viewModel.refreshLiveNews() },
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            )
         }
 
         // Dedicated How to Watch Overview Card
@@ -370,5 +414,95 @@ private fun ShowtimeCol(label: String, time: String, highlight: Boolean = false)
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (highlight) FontWeight.Bold else FontWeight.Medium),
             color = MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+@Composable
+private fun AutoSyncStatusCard(
+    enabled: Boolean,
+    lastSyncMillis: Long,
+    summary: String,
+    isSyncing: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onSyncNow: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val lastSyncLabel = remember(lastSyncMillis) {
+        if (lastSyncMillis <= 0L) {
+            "Pending first sync"
+        } else {
+            val mins = ((System.currentTimeMillis() - lastSyncMillis) / 60_000L).coerceAtLeast(0L)
+            when {
+                mins < 1L -> "Just now"
+                mins < 60L -> "${mins}m ago"
+                mins < 1_440L -> "${mins / 60L}h ago"
+                else -> "${mins / 1_440L}d ago"
+            }
+        }
+    }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("auto_sync_status_card"),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (isSyncing) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Sync,
+                    contentDescription = null,
+                    tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = if (isSyncing) "SYNCING LIVE DATA…" else if (enabled) "AUTO-SYNC • EVERY 12 HOURS" else "AUTO-SYNC PAUSED",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = if (summary.isNotBlank() && lastSyncMillis > 0L) {
+                        "Last: $lastSyncLabel • $summary"
+                    } else {
+                        "Fights, events & headlines • $lastSyncLabel"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TextButton(
+                onClick = onSyncNow,
+                enabled = !isSyncing,
+                modifier = Modifier.testTag("sync_now_button"),
+            ) {
+                Text(
+                    text = "Sync",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onToggle,
+                modifier = Modifier.testTag("auto_sync_toggle"),
+            )
+        }
     }
 }

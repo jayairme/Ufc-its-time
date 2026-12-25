@@ -7,6 +7,7 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import retrofit2.http.GET
+import retrofit2.http.Query
 import java.util.concurrent.TimeUnit
 
 @JsonClass(generateAdapter = true)
@@ -51,7 +52,72 @@ data class EspnEventDto(
     val name: String? = null,
     val shortName: String? = null,
     val date: String? = null,
+    val status: EspnStatusDto? = null,
     val venues: List<EspnVenueDto>? = null,
+    val competitions: List<EspnCompetitionDto>? = null,
+    val links: List<EspnEventLinkDto>? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class EspnEventLinkDto(
+    val href: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class EspnCompetitionDto(
+    val id: String? = null,
+    val date: String? = null,
+    val venue: EspnVenueDto? = null,
+    val status: EspnStatusDto? = null,
+    val competitors: List<EspnCompetitorDto>? = null,
+    val type: EspnCompTypeDto? = null,
+    val details: List<EspnDetailDto>? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class EspnCompTypeDto(
+    val abbreviation: String? = null,
+    val text: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class EspnDetailDto(
+    val type: EspnCompTypeDto? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class EspnStatusDto(
+    val period: Int? = null,
+    val displayClock: String? = null,
+    val type: EspnStatusTypeDto? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class EspnStatusTypeDto(
+    val state: String? = null, // "pre", "in", "post"
+    val completed: Boolean? = null,
+    val description: String? = null,
+    val detail: String? = null,
+    val shortDetail: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class EspnCompetitorDto(
+    val id: String? = null,
+    val winner: Boolean? = null,
+    val athlete: EspnAthleteDto? = null,
+    val records: List<EspnRecordDto>? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class EspnAthleteDto(
+    val displayName: String? = null,
+    val shortName: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class EspnRecordDto(
+    val summary: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -72,7 +138,7 @@ interface EspnMmaApi {
     suspend fun getLatestNews(): EspnNewsResponse
 
     @GET("apis/site/v2/sports/mma/ufc/scoreboard")
-    suspend fun getScoreboard(): EspnScoreboardResponse
+    suspend fun getScoreboard(@Query("dates") dates: String? = null): EspnScoreboardResponse
 
     companion object {
         private const val BASE_URL = "https://site.api.espn.com/"

@@ -45,12 +45,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.audio.FightSfx
+import com.example.audio.VoiceStyle
 import com.example.data.local.EventEntity
 import com.example.data.local.FightHistoryEntity
 import com.example.ui.BeltLedgerViewModel
 import com.example.ui.components.FilterChipPill
 import com.example.ui.components.HeroBanner
 import com.example.ui.components.MethodPill
+import com.example.ui.components.SoundClipBar
 import com.example.ui.theme.LossCoral
 import com.example.ui.theme.VictoryEmerald
 
@@ -74,6 +77,8 @@ fun HistoryScreen(
     val era by viewModel.historyEra.collectAsStateWithLifecycle()
     val resultFilter by viewModel.historyResultFilter.collectAsStateWithLifecycle()
     val titleOnly by viewModel.historyTitleOnly.collectAsStateWithLifecycle()
+    val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
+    val activeClip by viewModel.activeClipLabel.collectAsStateWithLifecycle()
 
     val filteredFights = remember(state.fights, query, era, resultFilter, titleOnly) {
         val q = query.trim().lowercase()
@@ -135,6 +140,28 @@ fun HistoryScreen(
                     )
                 }
             }
+        }
+
+        item(key = "history_sfx") {
+            SoundClipBar(
+                title = "IT IS ALL OVER!",
+                quotePreview = "\"And it is all over! Just like that!\"",
+                sfx = FightSfx.TRIPLE_BELL,
+                voiceStyle = VoiceStyle.JOE_ROGAN_STYLE,
+                soundEnabled = soundEnabled,
+                isPlaying = activeClip == "HISTORY_SFX",
+                realClipQuery = "Joe Rogan Mike Goldberg it is all over UFC",
+                onPlay = {
+                    viewModel.playSoundClip(
+                        sfx = FightSfx.TRIPLE_BELL,
+                        callout = "And it is all over! Just like that! What a classic in the Octagon!",
+                        label = "HISTORY_SFX",
+                        voiceStyle = VoiceStyle.JOE_ROGAN_STYLE,
+                    )
+                },
+                onToggleMute = { viewModel.toggleSoundMute() },
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
+            )
         }
 
         item(key = "tabs") {

@@ -54,14 +54,19 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.audio.FightSfx
+import com.example.audio.VoiceStyle
 import com.example.notifications.FightAlertReceiver
 import com.example.ui.BeltLedgerViewModel
 import com.example.ui.screens.ArticleDetailScreen
 import com.example.ui.screens.ChampionsScreen
+import com.example.ui.screens.DanaWhiteScreen
 import com.example.ui.screens.EventDetailScreen
 import com.example.ui.screens.EventsScreen
 import com.example.ui.screens.FighterDetailScreen
+import com.example.ui.screens.Freedom250Screen
 import com.example.ui.screens.HistoryScreen
+import com.example.ui.screens.JoeRoganScreen
 import com.example.ui.screens.MediaHubScreen
 import com.example.ui.screens.RosterScreen
 import com.example.ui.screens.VideoPlayerScreen
@@ -76,6 +81,9 @@ const val ROUTE_FIGHTER_DETAIL = "fighter/{fighterId}"
 const val ROUTE_EVENT_DETAIL = "event/{eventId}"
 const val ROUTE_ARTICLE_DETAIL = "article/{articleId}"
 const val ROUTE_VIDEO_PLAYER = "video/{videoId}"
+const val ROUTE_JOE_ROGAN = "joe_rogan"
+const val ROUTE_DANA_WHITE = "dana_white"
+const val ROUTE_FREEDOM_250 = "freedom_250"
 
 private data class NavDestination(
     val route: String,
@@ -99,7 +107,7 @@ class MainActivity : ComponentActivity() {
         FightAlertReceiver.ensureChannel(this)
 
         val app = application as BeltLedgerApp
-        val vmFactory = BeltLedgerViewModel.Factory(app.repository)
+        val vmFactory = BeltLedgerViewModel.Factory(app.repository, app.audioEngine)
 
         setContent {
             val viewModel: BeltLedgerViewModel = viewModel(factory = vmFactory)
@@ -127,6 +135,78 @@ private fun UfcItsTimeApp(viewModel: BeltLedgerViewModel) {
         if (msg != null) {
             snackbarHostState.showSnackbar(msg)
             viewModel.clearStatusMessage()
+        }
+    }
+
+    // Automatically play a deep male announcer + MMA arena SFX clip when entering any page or tab
+    LaunchedEffect(currentRoute) {
+        when (currentRoute) {
+            ROUTE_CHAMPIONS -> viewModel.playSoundClip(
+                sfx = FightSfx.WALKOUT_BOOM,
+                callout = "It's time! UFC Champions!",
+                label = "CHAMPS_SFX",
+                voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+            )
+            ROUTE_ROSTER -> viewModel.playSoundClip(
+                sfx = FightSfx.RING_BELL,
+                callout = "Tale of the tape!",
+                label = "ROSTER_SFX",
+                voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+            )
+            ROUTE_HISTORY -> viewModel.playSoundClip(
+                sfx = FightSfx.TRIPLE_BELL,
+                callout = "And it is all over!",
+                label = "HISTORY_SFX",
+                voiceStyle = VoiceStyle.JOE_ROGAN_STYLE,
+            )
+            ROUTE_EVENTS -> viewModel.playSoundClip(
+                sfx = FightSfx.TEN_SEC_CLAP,
+                callout = "Ten seconds remaining!",
+                label = "EVENTS_SFX",
+                voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+            )
+            ROUTE_MEDIA -> viewModel.playSoundClip(
+                sfx = FightSfx.CROWD_ROAR,
+                callout = "Oh! He tagged him!",
+                label = "MEDIA_SFX",
+                voiceStyle = VoiceStyle.JOE_ROGAN_STYLE,
+            )
+            ROUTE_JOE_ROGAN -> viewModel.playSoundClip(
+                sfx = FightSfx.OCTAGON_THUD,
+                callout = "Joe Rogan! Voice of the Octagon!",
+                label = "ROGAN_DESK",
+                voiceStyle = VoiceStyle.JOE_ROGAN_STYLE,
+            )
+            ROUTE_DANA_WHITE -> viewModel.playSoundClip(
+                sfx = FightSfx.WALKOUT_BOOM,
+                callout = "If you don't know, now you know!",
+                label = "DANA_SFX",
+                voiceStyle = VoiceStyle.DANA_WHITE_STYLE,
+            )
+            ROUTE_FREEDOM_250 -> viewModel.playSoundClip(
+                sfx = FightSfx.AIR_HORN,
+                callout = "Live from the White House! UFC Freedom 250!",
+                label = "FREEDOM_MAIN",
+                voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+            )
+            ROUTE_FIGHTER_DETAIL -> viewModel.playSoundClip(
+                sfx = FightSfx.RING_BELL,
+                callout = "Fighter profile!",
+                label = "FIGHTER_SFX",
+                voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+            )
+            ROUTE_EVENT_DETAIL -> viewModel.playSoundClip(
+                sfx = FightSfx.TEN_SEC_CLAP,
+                callout = "Fight night preview!",
+                label = "EVENT_DETAIL_SFX",
+                voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+            )
+            ROUTE_ARTICLE_DETAIL -> viewModel.playSoundClip(
+                sfx = FightSfx.OCTAGON_THUD,
+                callout = null,
+                label = "ARTICLE_SFX",
+                voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+            )
         }
     }
 
@@ -230,12 +310,21 @@ private fun UfcItsTimeApp(viewModel: BeltLedgerViewModel) {
                                 viewModel.mediaTab.value = 0
                                 navigateTopLevel(navController, ROUTE_MEDIA)
                             },
+                            onOpenOrg = {
+                                viewModel.rosterTab.value = 2
+                                navigateTopLevel(navController, ROUTE_ROSTER)
+                            },
+                            onOpenJoeRogan = { navController.navigate(ROUTE_JOE_ROGAN) },
+                            onOpenDanaWhite = { navController.navigate(ROUTE_DANA_WHITE) },
+                            onOpenFreedom250 = { navController.navigate(ROUTE_FREEDOM_250) },
                         )
                     }
                     composable(ROUTE_ROSTER) {
                         RosterScreen(
                             viewModel = viewModel,
                             onFighterClick = { id -> navController.navigate("fighter/$id") },
+                            onOpenJoeRogan = { navController.navigate(ROUTE_JOE_ROGAN) },
+                            onOpenDanaWhite = { navController.navigate(ROUTE_DANA_WHITE) },
                         )
                     }
                     composable(ROUTE_HISTORY) {
@@ -305,6 +394,26 @@ private fun UfcItsTimeApp(viewModel: BeltLedgerViewModel) {
                             onBack = { navController.popBackStack() },
                             onFighterClick = { id -> navController.navigate("fighter/$id") },
                             onSelectVideo = { id -> navController.navigate("video/$id") },
+                        )
+                    }
+                    composable(ROUTE_JOE_ROGAN) {
+                        JoeRoganScreen(
+                            viewModel = viewModel,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+                    composable(ROUTE_DANA_WHITE) {
+                        DanaWhiteScreen(
+                            viewModel = viewModel,
+                            onBack = { navController.popBackStack() },
+                            onOpenFreedom250 = { navController.navigate(ROUTE_FREEDOM_250) },
+                        )
+                    }
+                    composable(ROUTE_FREEDOM_250) {
+                        Freedom250Screen(
+                            viewModel = viewModel,
+                            onBack = { navController.popBackStack() },
+                            onFighterClick = { id -> navController.navigate("fighter/$id") },
                         )
                     }
                 }

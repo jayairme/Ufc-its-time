@@ -61,12 +61,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.local.FighterEntity
 import com.example.data.local.VideoEntity
+import com.example.audio.FightSfx
+import com.example.audio.VoiceStyle
 import com.example.ui.BeltLedgerViewModel
 import com.example.ui.ChampFilter
 import com.example.ui.components.FilterChipPill
 import com.example.ui.components.HeroBanner
 import com.example.ui.components.OctagonMonogram
 import com.example.ui.components.RankBeltPill
+import com.example.ui.components.SoundClipBar
 import com.example.ui.theme.VictoryEmerald
 
 @Composable
@@ -75,10 +78,16 @@ fun ChampionsScreen(
     onFighterClick: (String) -> Unit,
     onVideoClick: (String) -> Unit = {},
     onSeeAllVideos: () -> Unit = {},
+    onOpenOrg: () -> Unit = {},
+    onOpenJoeRogan: () -> Unit = {},
+    onOpenDanaWhite: () -> Unit = {},
+    onOpenFreedom250: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val filter by viewModel.champFilter.collectAsStateWithLifecycle()
+    val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
+    val activeClip by viewModel.activeClipLabel.collectAsStateWithLifecycle()
 
     val filteredChampions = remember(state.champions, filter) {
         when (filter) {
@@ -256,6 +265,28 @@ fun ChampionsScreen(
             }
         }
 
+        item(key = "champs_sfx") {
+            SoundClipBar(
+                title = "IT'S TIME! WALKOUT",
+                quotePreview = "\"It's time! Five rounds for the undisputed title!\"",
+                sfx = FightSfx.WALKOUT_BOOM,
+                voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+                soundEnabled = soundEnabled,
+                isPlaying = activeClip == "CHAMPS_SFX",
+                realClipQuery = "UFC Bruce Buffer it's time announcement",
+                onPlay = {
+                    viewModel.playSoundClip(
+                        sfx = FightSfx.WALKOUT_BOOM,
+                        callout = "It's time! Five rounds for the undisputed championship of the world!",
+                        label = "CHAMPS_SFX",
+                        voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+                    )
+                },
+                onToggleMute = { viewModel.toggleSoundMute() },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
+
         if (p4pTop.isNotEmpty()) {
             item(key = "p4p_header") {
                 Row(
@@ -288,6 +319,145 @@ fun ChampionsScreen(
                             fighter = fighter,
                             onClick = { onFighterClick(fighter.id) },
                         )
+                    }
+                }
+            }
+        }
+
+        if (state.orgMembers.isNotEmpty()) {
+            item(key = "ufc_org_spotlight") {
+                UfcOrgSpotlightBanner(
+                    members = state.orgMembers,
+                    onClick = onOpenOrg,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
+            item(key = "freedom_250_card") {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .clickable(onClick = onOpenFreedom250)
+                        .testTag("champs_freedom_250_card"),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(0xFF0A1628),
+                    border = BorderStroke(1.2.dp, Color(0xFFFFD15C).copy(alpha = 0.72f)),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color(0xFFD62839).copy(alpha = 0.28f),
+                                        Color(0xFF0A1628),
+                                    ),
+                                ),
+                            )
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0xFFD62839),
+                        ) {
+                            Text(
+                                text = "7/7\nKO",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+                                color = Color.White,
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "SPECIAL SHOWCASE • JUNE 14, 2026",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color(0xFFFFD15C),
+                            )
+                            Text(
+                                text = "UFC Freedom 250 — White House",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "Gaethje vs. Topuria • Gane vs. Pereira",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFCBD5E1),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = "Open Freedom 250 White House card",
+                            tint = Color(0xFFFFD15C),
+                        )
+                    }
+                }
+            }
+            item(key = "rogan_spotlight") {
+                val rogan = remember(state.orgMembers) { state.orgMembers.firstOrNull { it.id == "joe-rogan" } }
+                val dana = remember(state.orgMembers) { state.orgMembers.firstOrNull { it.id == "dana-white" } }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(onClick = onOpenDanaWhite)
+                            .testTag("champs_dana_white_card"),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OctagonMonogram(
+                                name = "Dana White",
+                                isChampion = true,
+                                size = 42.dp,
+                                photoUrl = dana?.photoUrl.orEmpty(),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("CEO BIO", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                                Text("Dana White", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(onClick = onOpenJoeRogan)
+                            .testTag("champs_joe_rogan_card"),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OctagonMonogram(
+                                name = "Joe Rogan",
+                                isChampion = true,
+                                size = 42.dp,
+                                photoUrl = rogan?.photoUrl.orEmpty(),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("ICON BIO", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                                Text("Joe Rogan", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
                     }
                 }
             }
@@ -389,6 +559,33 @@ private fun P4PSpotlightCard(
                 )
             }
             Spacer(Modifier.height(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OctagonMonogram(
+                    name = fighter.name,
+                    isChampion = true,
+                    isSpecialTitle = fighter.isSpecialTitle,
+                    size = 42.dp,
+                    photoUrl = fighter.photoUrl,
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = fighter.recordString,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "${fighter.finishRatePct}% FIN",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = fighter.name,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -403,11 +600,81 @@ private fun P4PSpotlightCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = fighter.recordString,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+        }
+    }
+}
+
+@Composable
+private fun UfcOrgSpotlightBanner(
+    members: List<com.example.data.local.OrgMemberEntity>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val featured = remember(members) {
+        val picks = listOf("dana-white", "bruce-buffer", "org-ufc-apex", "joe-rogan")
+        picks.mapNotNull { id -> members.firstOrNull { it.id == id } }.ifEmpty { members.take(4) }
+    }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .testTag("ufc_org_banner"),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                            MaterialTheme.colorScheme.surface,
+                        ),
+                    ),
+                )
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
+                featured.take(4).forEachIndexed { idx, m ->
+                    OctagonMonogram(
+                        name = m.name,
+                        isChampion = idx == 0,
+                        isSpecialTitle = false,
+                        size = 42.dp,
+                        photoUrl = m.photoUrl,
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "INSIDE THE UFC",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = "President, Org & Crew",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "Dana White, UFC Apex, execs & broadcasters",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = "Open UFC Organization and Team gallery",
+                tint = MaterialTheme.colorScheme.primary,
             )
         }
     }
@@ -456,7 +723,8 @@ private fun ChampionCard(
                         name = fighter.name,
                         isChampion = true,
                         isSpecialTitle = fighter.isSpecialTitle,
-                        size = 56.dp,
+                        size = 64.dp,
+                        photoUrl = fighter.photoUrl,
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Row(

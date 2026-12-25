@@ -59,9 +59,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.audio.FightSfx
+import com.example.audio.VoiceStyle
 import com.example.data.local.VideoEntity
 import com.example.ui.BeltLedgerViewModel
 import com.example.ui.components.OctagonMonogram
+import com.example.ui.components.SoundClipBar
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -76,6 +79,8 @@ fun VideoPlayerScreen(
     val context = LocalContext.current
     val video by viewModel.observeVideo(videoId).collectAsStateWithLifecycle(initialValue = null)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
+    val activeClip by viewModel.activeClipLabel.collectAsStateWithLifecycle()
 
     val v = video
     if (v == null) {
@@ -151,6 +156,28 @@ fun VideoPlayerScreen(
                     }
                 }
             }
+        }
+
+        item(key = "video_sfx") {
+            SoundClipBar(
+                title = "ARENA HYPE CLIP",
+                quotePreview = "\"Tap for crowd roar & commentary callout!\"",
+                sfx = FightSfx.CROWD_ROAR,
+                voiceStyle = VoiceStyle.JOE_ROGAN_STYLE,
+                soundEnabled = soundEnabled,
+                isPlaying = activeClip == "VIDEO_SFX",
+                realClipQuery = "${v.title} UFC",
+                onPlay = {
+                    viewModel.playSoundClip(
+                        sfx = FightSfx.CROWD_ROAR,
+                        callout = "Oh! Watch this finish! The crowd is going wild!",
+                        label = "VIDEO_SFX",
+                        voiceStyle = VoiceStyle.JOE_ROGAN_STYLE,
+                    )
+                },
+                onToggleMute = { viewModel.toggleSoundMute() },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
         }
 
         // Video Theater Area

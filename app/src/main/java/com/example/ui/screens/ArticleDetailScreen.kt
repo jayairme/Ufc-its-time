@@ -44,8 +44,11 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.audio.FightSfx
+import com.example.audio.VoiceStyle
 import com.example.ui.BeltLedgerViewModel
 import com.example.ui.components.OctagonMonogram
+import com.example.ui.components.SoundClipBar
 
 @Composable
 fun ArticleDetailScreen(
@@ -58,6 +61,8 @@ fun ArticleDetailScreen(
     val context = LocalContext.current
     val article by viewModel.observeArticle(articleId).collectAsStateWithLifecycle(initialValue = null)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
+    val activeClip by viewModel.activeClipLabel.collectAsStateWithLifecycle()
 
     val a = article
     if (a == null) {
@@ -104,6 +109,28 @@ fun ArticleDetailScreen(
                     }
                 }
             }
+        }
+
+        item(key = "article_sfx") {
+            SoundClipBar(
+                title = "FIGHT WIRE BREAKING",
+                quotePreview = "\"Breaking MMA news inside the Octagon!\"",
+                sfx = FightSfx.OCTAGON_THUD,
+                voiceStyle = VoiceStyle.DANA_WHITE_STYLE,
+                soundEnabled = soundEnabled,
+                isPlaying = activeClip == "ARTICLE_SFX",
+                realClipQuery = "${a.title} UFC",
+                onPlay = {
+                    viewModel.playSoundClip(
+                        sfx = FightSfx.OCTAGON_THUD,
+                        callout = "Breaking MMA news! ${a.title}",
+                        label = "ARTICLE_SFX",
+                        voiceStyle = VoiceStyle.DANA_WHITE_STYLE,
+                    )
+                },
+                onToggleMute = { viewModel.toggleSoundMute() },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
         }
 
         item(key = "content") {

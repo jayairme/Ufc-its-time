@@ -27,8 +27,20 @@ interface BeltLedgerDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFighters(fighters: List<FighterEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertFightersIgnoreExisting(fighters: List<FighterEntity>)
+
     @Query("UPDATE fighters SET isFavorite = :isFavorite WHERE id = :id")
     suspend fun setFighterFavorite(id: String, isFavorite: Boolean)
+
+    @Query("UPDATE fighters SET photoUrl = :photoUrl WHERE id = :id")
+    suspend fun updateFighterPhoto(id: String, photoUrl: String)
+
+    @Query("UPDATE fighters SET wikiTitle = :wikiTitle WHERE id = :id AND (wikiTitle IS NULL OR wikiTitle = '')")
+    suspend fun updateFighterWikiTitleIfEmpty(id: String, wikiTitle: String)
+
+    @Query("SELECT * FROM fighters")
+    suspend fun getAllFightersOnce(): List<FighterEntity>
 
     // Fight History
     @Query("SELECT * FROM fight_history ORDER BY sortDate DESC")
@@ -42,6 +54,9 @@ interface BeltLedgerDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFights(fights: List<FightHistoryEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertFightsIgnoreExisting(fights: List<FightHistoryEntity>)
 
     // Events
     @Query("SELECT * FROM events WHERE isUpcoming = 1 ORDER BY sortDate ASC")
@@ -67,6 +82,9 @@ interface BeltLedgerDao {
 
     @Query("UPDATE events SET reminderEnabled = :enabled, reminderLeadMinutes = :leadMinutes WHERE id = :id")
     suspend fun updateEventReminder(id: String, enabled: Boolean, leadMinutes: Int)
+
+    @Query("UPDATE events SET isUpcoming = 0 WHERE isUpcoming = 1 AND eventEpochMillis > 0 AND eventEpochMillis < :cutoffMillis")
+    suspend fun markPastEventsCompleted(cutoffMillis: Long)
 
     // News & Interviews
     @Query("SELECT * FROM news_articles ORDER BY sortTimestamp DESC")
@@ -105,4 +123,20 @@ interface BeltLedgerDao {
 
     @Query("UPDATE videos SET isBookmarked = :bookmarked WHERE id = :id")
     suspend fun setVideoBookmarked(id: String, bookmarked: Boolean)
+
+    // UFC Organization, Leadership & Crew
+    @Query("SELECT * FROM org_members ORDER BY sortOrder ASC, name ASC")
+    fun observeAllOrgMembers(): Flow<List<OrgMemberEntity>>
+
+    @Query("SELECT * FROM org_members")
+    suspend fun getAllOrgMembersOnce(): List<OrgMemberEntity>
+
+    @Query("SELECT COUNT(*) FROM org_members")
+    suspend fun getOrgMemberCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertOrgMembers(members: List<OrgMemberEntity>)
+
+    @Query("UPDATE org_members SET photoUrl = :photoUrl WHERE id = :id")
+    suspend fun updateOrgMemberPhoto(id: String, photoUrl: String)
 }

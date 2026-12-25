@@ -46,8 +46,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.audio.FightSfx
+import com.example.audio.VoiceStyle
 import com.example.ui.BeltLedgerViewModel
 import com.example.ui.components.FilterChipPill
+import com.example.ui.components.SoundClipBar
 import com.example.ui.util.TimeZoneFormatter
 
 @Composable
@@ -61,6 +64,8 @@ fun EventDetailScreen(
     val event by viewModel.observeEvent(eventId).collectAsStateWithLifecycle(initialValue = null)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val tz = state.prefs.timeZoneLabel
+    val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
+    val activeClip by viewModel.activeClipLabel.collectAsStateWithLifecycle()
 
     val permLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -117,6 +122,28 @@ fun EventDetailScreen(
                     Text("${ev.venue}, ${ev.city}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+        }
+
+        item(key = "event_sfx") {
+            SoundClipBar(
+                title = "FIGHT NIGHT CALL",
+                quotePreview = "\"${ev.name} — ${ev.mainEventHeadline}!\"",
+                sfx = FightSfx.WALKOUT_BOOM,
+                voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+                soundEnabled = soundEnabled,
+                isPlaying = activeClip == "EVENT_DETAIL_SFX",
+                realClipQuery = "${ev.name} UFC highlights",
+                onPlay = {
+                    viewModel.playSoundClip(
+                        sfx = FightSfx.WALKOUT_BOOM,
+                        callout = "It's time! ${ev.name}! ${ev.mainEventHeadline}!",
+                        label = "EVENT_DETAIL_SFX",
+                        voiceStyle = VoiceStyle.UFC_ANNOUNCER,
+                    )
+                },
+                onToggleMute = { viewModel.toggleSoundMute() },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
         }
 
         item(key = "watch") {
