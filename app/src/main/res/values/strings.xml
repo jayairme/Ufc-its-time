@@ -1,0 +1,43 @@
+<resources>
+    <string name="app_name">UFC It\'s Time</string>
+    <string name="nav_champions">Champions</string>
+    <string name="nav_roster">Roster</string>
+    <string name="nav_history">History</string>
+    <string name="nav_events">Events</string>
+    <string name="nav_news">News</string>
+
+    <string name="champions_eyebrow">UNDISPUTED &amp; SYMBOLIC</string>
+    <string name="champions_title">BELTHOLDERS</string>
+    <string name="champions_subtitle">Every active weight class titleholder, reign status, bio, and official record.</string>
+    <string name="filter_all">All</string>
+    <string name="filter_men">Men</string>
+    <string name="filter_women">Women</string>
+    <string name="filter_special">Special</string>
+
+    <string name="roster_title">ACTIVE ROSTER</string>
+    <string name="roster_search_hint">Search fighters, gyms, or countries…</string>
+    <string name="roster_empty_title">No fighters found</string>
+    <string name="roster_empty_subtitle">Try clearing your division filter or searching another name.</string>
+
+    <string name="history_title">FIGHT ARCHIVE</string>
+    <string name="history_subtitle">From UFC 1 in Denver (1993) to the latest championship cards.</string>
+    <string name="history_tab_bouts">Bouts</string>
+    <string name="history_tab_events">Events</string>
+    <string name="history_search_hint">Search fighter, event, or finish…</string>
+
+    <string name="events_title">FIGHT SCHEDULE</string>
+    <string name="events_subtitle">Upcoming showtimes, how to watch, and walkout alerts.</string>
+    <string name="watch_guide_header">HOW TO WATCH</string>
+    <string name="alert_enabled">Alert On</string>
+    <string name="alert_disabled">Notify Me</string>
+    <string name="send_test_alert">Send Test Alert</string>
+    <string name="notification_channel_name">Fight Night Alerts</string>
+    <string name="notification_channel_desc">Reminders for upcoming UFC event showtimes and main card walkouts.</string>
+
+    <string name="news_title">NEWS &amp; INTERVIEWS</string>
+    <string name="news_subtitle">Headlines, post-fight pressers, and exclusive backstage quotes.</string>
+    <string name="refresh_live_feed">Refresh Feed</string>
+    <string name="back_cd">Navigate back</string>
+    <string name="bookmark_cd">Toggle bookmark</string>
+    <string name="share_cd">Share article</string>
+</resources>

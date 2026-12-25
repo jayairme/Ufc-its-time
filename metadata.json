@@ -1,0 +1,6 @@
+{
+  "name": "UFC It's Time",
+  "description": "Track UFC champions, active roster bios, complete fight history from UFC 1, upcoming showtimes and watch alerts, and the latest news and interviews.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
