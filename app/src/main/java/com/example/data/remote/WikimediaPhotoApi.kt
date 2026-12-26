@@ -93,7 +93,7 @@ interface WikimediaPhotoApi {
 
     companion object {
         private const val BASE_URL = "https://en.wikipedia.org/"
-        const val USER_AGENT = "UfcItsTimeApp/3.0 (https://github.com/jayairme/Ufc-its-time; Android)"
+        const val USER_AGENT = "UfcItsTimeApp/4.0 (https://github.com/jayairme/Ufc-its-time; Android)"
 
         fun create(): WikimediaPhotoApi {
             val moshi = Moshi.Builder()
